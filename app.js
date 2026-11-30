@@ -219,6 +219,7 @@ const renderToday = () => {
     <div class="row"><button type="button" class="btn lav" data-act="worries">Look now</button><button type="button" class="btn plain" data-act="worrylater">In an hour</button></div></div>`;
   if (windDue()) h += `<div class="note lavnote"><h2>Wind down for tomorrow</h2><p>Two minutes to put today down and make tomorrow morning lighter.</p>
     <div class="row"><button type="button" class="btn lav" data-act="wind">Start</button><button type="button" class="btn plain" data-act="windskip">Not tonight</button></div></div>`;
+  if (S.setup !== 'done' && S.setupLater !== todayK()) h += `<div class="note lavnote"><h2>Make Lighter yours</h2><p>One minute to set your worry time, your evening wind-down and who could help. These make the biggest difference.</p><div class="row"><button type="button" class="btn lav" data-act="setup">Set it up</button><button type="button" class="btn plain" data-act="setuplater">Later</button></div></div>`;
   if (!(todayK() in S.cup)) h += checkinCard();
   else h += `<button type="button" class="checkrow" data-act="checkin">${cup !== null ? `Cup <b>${cup}/10</b>` : 'Check in'}${en ? ` · Energy <b>${ENL[en]}</b>` : ''}<span>Change</span></button>`;
   const full = cup !== null && cup >= 7;
@@ -414,6 +415,7 @@ const focusSheet = () => {
 
 const settingsSheet = () => {
   sheet(`<h2>Settings</h2>
+    <button type="button" class="btn lav wide" data-act="setup" style="margin-top:8px">Walk me through the important bits</button>
     <label>Look</label><div class="chips" id="thm">${[['', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="chip" data-t="${k}" aria-pressed="${(S.theme || '') === k}">${l}</button>`).join('')}</div>
     <label for="wt">Worry time</label><div class="hint">Parked worries wait until this time each day.</div>
     <input type="time" class="field" id="wt" value="${esc(S.worryTime)}" style="max-width:180px">
@@ -663,7 +665,7 @@ const calSheet = o => {
     const q = new URLSearchParams({ action: 'TEMPLATE', text: o.title, dates: calStamp(d, t) + '/' + calEnd(d, t, o.dur || 15), details: desc });
     if (o.daily) q.set('recur', 'RRULE:FREQ=DAILY');
     const a = document.createElement('a'); a.href = 'https://calendar.google.com/calendar/render?' + q; a.target = '_blank'; a.rel = 'noopener'; a.click();
-    closeSheet();
+    if (o.after) { o.after(); toast('Added. Save it in Google Calendar.'); } else closeSheet();
   };
   $('#calI').onclick = () => {
     const [d, t] = vals();
@@ -672,7 +674,8 @@ const calSheet = o => {
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(o.title), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
     if (/iPad|iPhone|iPod/.test(navigator.userAgent)) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'lighter-event.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-    closeSheet(); toast('If your calendar asks, tap Add.');
+    if (o.after) o.after(); else closeSheet();
+    toast('If your calendar asks, tap Add.');
   };
 };
 const icsDownload = () => calSheet({ title: 'Worry time', desc: 'Open Lighter and look at what you parked. It only takes a minute.', daily: true, time: S.worryTime, dur: 10 });
@@ -808,6 +811,37 @@ const guiltScreen = () => {
     <div class="stack"><button type="button" class="btn lav wide" data-act="guilt">Another thought</button>${meToday() ? '' : '<button type="button" class="btn ghost wide" data-act="meplan">Plan some me time</button>'}<button type="button" class="btn plain wide" data-act="calmclose">Back to my day</button></div>`);
 };
 
+/* ---------- first-time setup: the settings that matter, one at a time ---------- */
+const setupSheet = (i = 0) => {
+  closeCalm();
+  const N = 4, prog = `<div class="prog setupProg">${[0, 1, 2, 3].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const nav = `<div class="foot"><button type="button" class="btn" id="suN">${i < N - 1 ? 'Next' : 'Finish'}</button><button type="button" class="btn plain" id="suS">${i === 0 ? 'Skip setup' : 'Skip the rest'}</button></div>`;
+  const calBtn = (id, label) => `<button type="button" class="btn ghost wide" id="${id}" style="margin-top:12px">${label}</button>`;
+  let body = '';
+  if (i === 0) body = `<h2>Who could help?</h2><p class="mut">Lighter lets you hand things off with a friendly ask. Who could you ask? Use real names if you like.</p>
+    ${S.helpers.map((n, k) => `<div class="item" style="cursor:default"><span class="ttext">${esc(n)}</span><button type="button" class="xbtn" style="float:none;position:static;margin:0;width:30px;height:30px" data-hdel="${k}" aria-label="Remove ${esc(n)}">${I.x}</button></div>`).join('')}
+    <form id="suF" class="row" style="margin-top:8px"><input class="field" id="suT" maxlength="40" placeholder="Add a name"><button type="submit" class="btn ghost">Add</button></form>`;
+  if (i === 1) body = `<h2>When is your worry time?</h2><p class="mut">When a worry keeps looping, you can park it in Lighter. It comes back at this time each day, so you don’t have to hold it until then.</p>
+    <input type="time" class="field" id="suTime" value="${esc(S.worryTime)}" style="max-width:200px">
+    ${calBtn('suCal', 'Add worry time to my calendar')}<p class="mut small" style="margin-top:8px">Recommended. Your calendar is the most reliable reminder.</p>`;
+  if (i === 2) body = `<h2>When do you start winding down?</h2><p class="mut">From this time, Lighter offers a 2-minute evening routine: see what you did, empty your head, and pick tomorrow’s things.</p>
+    <input type="time" class="field" id="suTime" value="${esc(S.windTime)}" style="max-width:200px">
+    ${calBtn('suCal', 'Add wind-down to my calendar')}`;
+  if (i === 3) body = `<h2>How do you know it’s getting too much?</h2><p class="mut">Tap any that sound like you. Lighter will show them in your daily check-in, so you can catch it early.</p>
+    <div class="chips" id="suSig">${[...new Set(S.signs.concat(SIGN_IDEAS))].map(x => `<button type="button" class="chip" data-s="${esc(x)}" aria-pressed="${S.signs.includes(x)}">${esc(x)}</button>`).join('')}</div>`;
+  sheet(`${prog}<p class="mut small" style="margin:0 0 6px">Make Lighter yours · about 1 minute</p>${body}${nav}`);
+  const keepTime = () => { const t = $('#suTime'); if (t && t.value) { if (i === 1) { S.worryTime = t.value; S.worries.forEach(w => { if (w.st === 'parked') w.due = nextAt(S.worryTime, w.c); }); } else S.windTime = t.value; save(); } };
+  if (i === 0) {
+    $('#suF').onsubmit = ev => { ev.preventDefault(); const v = $('#suT').value.trim(); if (v && !S.helpers.includes(v)) { S.helpers.push(v); save(); } setupSheet(0); setTimeout(() => $('#suT') && $('#suT').focus(), 50); };
+    $('#sheetIn').querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => { S.helpers.splice(+b.dataset.hdel, 1); save(); setupSheet(0); });
+  }
+  if ($('#suTime')) $('#suTime').onchange = keepTime;
+  if ($('#suCal')) $('#suCal').onclick = () => { keepTime(); calSheet(i === 1 ? { title: 'Worry time', desc: 'Open Lighter and look at what you parked. It only takes a minute.', daily: true, time: S.worryTime, dur: 10, after: () => setupSheet(i) } : { title: 'Wind down for tomorrow', desc: 'Two minutes in Lighter to put today down and make tomorrow lighter.', daily: true, time: S.windTime, dur: 10, after: () => setupSheet(i) }); };
+  if (i === 3) $('#suSig').onclick = ev => { const b = ev.target.closest('[data-s]'); if (!b) return; const s = b.dataset.s; S.signs = S.signs.includes(s) ? S.signs.filter(x => x !== s) : S.signs.concat(s); save(); b.setAttribute('aria-pressed', S.signs.includes(s)); };
+  $('#suN').onclick = () => { keepTime(); if (i < N - 1) setupSheet(i + 1); else { S.setup = 'done'; save(); closeSheet(); toast('All set. You can change any of this in Settings.'); } };
+  $('#suS').onclick = () => { keepTime(); if (S.setup !== 'done') S.setup = 'skipped'; S.setupLater = todayK(); save(); closeSheet(); };
+};
+
 /* ---------- events ---------- */
 document.addEventListener('click', ev => {
   const tab = ev.target.closest('[data-tab]');
@@ -815,7 +849,9 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
   const id = b.dataset.id;
   switch (b.dataset.act) {
-    case 'begin': S.onboarded = true; S.tab = 'all'; save(); render(); setTimeout(() => $('#dump') && $('#dump').focus(), 80); break;
+    case 'begin': S.onboarded = true; S.tab = 'all'; save(); render(); setupSheet(0); break;
+    case 'setup': setupSheet(0); break;
+    case 'setuplater': S.setupLater = todayK(); save(); render(); break;
     case 'finish': finish(id); break;
     case 'reopen': reopen(id); break;
     case 'nottoday': notToday(id); break;

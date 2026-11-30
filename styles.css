@@ -172,3 +172,4 @@ p{margin:0 0 10px}.mut{color:var(--mut)}.small{font-size:14px}
 .mecard>.row svg{width:20px;height:20px;color:var(--sun)}
 .mecard .tick{border-color:color-mix(in srgb,var(--sun) 60%,var(--line));color:var(--sun)}
 .dl .ok.me{background:var(--sunSoft);color:var(--sun)}
+.setupProg{display:flex;gap:6px;margin:0 0 14px}.setupProg i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--lav) 30%,transparent)}.setupProg i.on{background:var(--lav)}
