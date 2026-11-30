@@ -1,7 +1,8 @@
 /* Lighter: put everything down, pick just three. All data stays in this browser (localStorage). */
 {
 /* Optional: a short personal note shown once, on the first screen. Leave empty for none. */
-const GIFT_NOTE = '';
+const GIFT_NOTE = 'I made this for you, to make the busy days feel a bit lighter. It’s a test version, so play around with it and tell me what works and what doesn’t.\n\nLove, Deb';
+const NAME = 'Andrea';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -145,15 +146,15 @@ const render = () => {
   if (!S.onboarded) return renderWelcome();
   ({ today: renderToday, all: renderAll, done: renderDone })[S.tab]();
 };
-const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Hello, night owl' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const greet = () => { const h = new Date().getHours(); const g = h < 5 ? 'Hello, night owl' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; return NAME ? g + ', ' + NAME : g; };
 const calmBtn = `<button type="button" class="calmBtn" data-act="much">${I.wind}Too much</button>`;
 
 const renderWelcome = () => {
   $('#top').innerHTML = '';
   $('#scr').innerHTML = `
     <div style="padding-top:calc(env(safe-area-inset-top) + 40px)">
-      <h1 class="serif" style="font-size:38px;margin-bottom:14px">Lighter</h1>
-      <p style="font-size:18px">A calm place to put things down.</p>
+      <h1 class="serif" style="font-size:38px;margin-bottom:14px">${NAME ? 'Hello, ' + esc(NAME) : 'Lighter'}</h1>
+      <p style="font-size:18px">${NAME ? 'Welcome to Lighter, a calm place to put things down.' : 'A calm place to put things down.'}</p>
       ${GIFT_NOTE ? `<div class="note" style="margin-top:22px"><p style="margin:0;white-space:pre-line">${esc(GIFT_NOTE)}</p></div>` : ''}
       <div class="card" style="margin-top:22px">
         <p><b>Empty your head.</b> Write everything down, in any order. It’s safe here, so you can stop holding it.</p>
@@ -498,7 +499,7 @@ const moveOne = () => { const x = openToday().slice().sort((a, b) => loadOf(b) -
 
 /* ---------- kind words and early signs ---------- */
 const KIND_DEFAULT = ['Rest is part of looking after your family, not time taken from them.', 'You are allowed to need things too.', 'The kids need you okay, not perfect.', 'Good enough really is good enough.', 'Asking for help isn’t failing. It’s how families are meant to work.', 'You carry so much that nobody sees. It counts.', 'You don’t have to do it all. You never had to.', 'Rest isn’t something you have to earn.', 'You’re doing better than your list makes it look.', 'One small thing is still moving forward.', 'It’s okay to do less today.', 'This feeling is loud, but it will pass.'];
-const kindList = () => { const k = S.kind ?? (GIFT_NOTE ? [GIFT_NOTE] : []).concat(KIND_DEFAULT); return k.length ? k : KIND_DEFAULT; };
+const kindList = () => { const k = S.kind ?? KIND_DEFAULT; return k.length ? k : KIND_DEFAULT; };
 let lastKind = -1;
 const kindWord = () => { const k = kindList(); let i = Math.floor(Math.random() * k.length); if (k.length > 1 && i === lastKind) i = (i + 1) % k.length; lastKind = i; return k[i]; };
 const SIGN_IDEAS = ['Snapping at the kids', 'Lying awake running through tomorrow', 'Doing it all myself because it’s quicker', 'Skipping meals or eating their leftovers', 'Feeling teary', 'Resenting everyone a bit', 'Hiding in the bathroom for a break', 'Forgetting things', 'Tight jaw or shoulders', 'Saying yes to everything', 'No time alone in days', 'Scrolling late at night'];
