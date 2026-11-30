@@ -45,11 +45,11 @@ const cupNow = () => S.cup[todayK()] ?? null;
 const energyNow = () => S.energy.date === todayK() ? S.energy.v : null;
 
 /* ---------- gentle words ---------- */
-const DONE_LINES = ['Done. Nice.', 'That’s one less thing to carry.', 'Done. You can stop there if you like.', 'Lovely. That counts.', 'Done. Take a breath.'];
+const DONE_LINES = ['Done. Nice.', 'That’s one less thing to carry.', 'Done. You can stop there if you like.', 'Nice. That counts.', 'Done. Take a breath.'];
 const GONE_LINES = ['Let go. That’s a decision, not a failure.', 'Gone. One less thing on your mind.', 'Let go. You’re allowed.'];
-const ME_LINES = ['Me time: done. That was for all of you.', 'Lovely. A filled cup helps everyone.', 'Done. You looked after the person who looks after everyone.'];
+const ME_LINES = ['Me time: done. That was for all of you.', 'Nice. A filled cup helps everyone.', 'Done. You looked after the person who looks after everyone.'];
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const STEP_IDEAS = ['Find the letter or form', 'Put it by the front door', 'Text one message', 'Set a 5-minute timer', 'Add it to the shopping list', 'Do it while the kettle boils', 'Put a reminder on the fridge', 'Ask someone else to do it'];
+const STEP_IDEAS = ['Find the letter or form', 'Put it by the front door', 'Text one message', 'Set a 5-minute timer', 'Add it to the shopping list', 'Do it while the coffee brews', 'Put a reminder on the fridge', 'Ask someone else to do it'];
 
 /* ---------- icons ---------- */
 const svg = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -343,7 +343,7 @@ const shrinkSheet = id => {
 const editSheet = id => {
   const x = T(id); if (!x) return;
   const inToday = S.today.ids.includes(id);
-  sheet(`<h2>Tidy this one</h2>
+  sheet(`<h2>Edit this one</h2>
     <label for="edT">What is it?</label><textarea class="field" id="edT" rows="2" maxlength="300">${esc(x.t)}</textarea>
     <label>What kind of task?</label>
     <div class="chips" id="edE">${[['', 'No tag'], ['low', 'Quick one'], ['high', 'Needs quiet time']].map(([k, l]) => `<button type="button" class="chip" data-e="${k}" aria-pressed="${(x.e || '') === k}">${l}</button>`).join('')}</div>
@@ -505,7 +505,7 @@ const listEditor = which => {
   sheet(`<h2>${which === 'kind' ? 'Kind words' : which === 'helpers' ? 'People who can help' : 'My early signs'}</h2>
     <p class="mut small">${which === 'helpers' ? 'The people you can hand things to. Use their names if you like.' : which === 'kind' ? 'Gentle things to read when it’s hard. Write your own, or ask someone who cares about you to add some.' : 'The small signs that overwhelm is building, for you. Lighter shows them in your daily check-in, so you can catch it early.'}</p>
     ${arr.map((x, i) => `<div class="item" style="cursor:default"><span class="ttext">${esc(x)}</span><button type="button" class="xbtn" style="float:none;position:static;margin:0;width:30px;height:30px" data-del="${i}" aria-label="Remove">${I.x}</button></div>`).join('') || '<p class="mut small">Nothing here yet.</p>'}
-    <form id="leF" class="row" style="margin-top:12px"><input class="field" id="leT" maxlength="200" placeholder="${which === 'helpers' ? 'e.g. Mum, or your partner’s name' : which === 'kind' ? 'e.g. They’re lucky to have you.' : 'e.g. Shouting at bedtime'}"><button type="submit" class="btn">Add</button></form>
+    <form id="leF" class="row" style="margin-top:12px"><input class="field" id="leT" maxlength="200" placeholder="${which === 'helpers' ? 'e.g. Grandma, or your partner’s name' : which === 'kind' ? 'e.g. They’re lucky to have you.' : 'e.g. Shouting at bedtime'}"><button type="submit" class="btn">Add</button></form>
     ${ideas.length ? `<p class="mut small" style="margin:16px 0 8px">Some people notice:</p><div class="chips" id="leI">${ideas.map(x => `<button type="button" class="chip" data-idea="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>` : ''}
     <div class="foot"><button type="button" class="btn" data-act="close">Done</button></div>`);
   const add = v => { v = v.trim(); if (!v) return; arr.push(v.slice(0, 200)); save(); listEditor(which); };
@@ -694,7 +694,7 @@ const windDown = step => {
     if (planDate === todayK()) S.today = { date: todayK(), ids: plan.slice() }; else S.tomorrow = { date: planDate, ids: plan.slice() };
     plan.forEach(id => { const x = T(id); if (x) x.snz = null; });
     save();
-    calmOpen(`<h2>Tomorrow is sorted. You can put today down now.</h2><blockquote class="quote">${esc(kindWord())}</blockquote><div class="stack"><button type="button" class="btn lav wide" data-act="calmclose">Goodnight</button></div>`);
+    calmOpen(`<h2>Tomorrow is all set. You can put today down now.</h2><blockquote class="quote">${esc(kindWord())}</blockquote><div class="stack"><button type="button" class="btn lav wide" data-act="calmclose">Goodnight</button></div>`);
     return;
   }
   $('#wdN').onclick = () => { if (step === 1) { const ls = $('#wdT').value.split('\n').filter(l => l.trim()); if (ls.length) { addTasks(ls); toast('Written down. It’ll keep till tomorrow.'); } } windDown(step + 1); };
@@ -721,7 +721,7 @@ let askWho = null;
 const askSheet = () => {
   closeCalm();
   const sh = open().filter(x => x.share);
-  if (!sh.length) { sheet(`<h2>Share the load</h2><p class="mut">Nothing is on the ask list yet. On any task, tap “Someone else?” to add it here.</p><p class="mut small">Good ones to share: school forms, booking appointments, meal planning, birthday presents, packing bags, the bins.</p><div class="foot"><button type="button" class="btn" data-act="close">Okay</button></div>`); return; }
+  if (!sh.length) { sheet(`<h2>Share the load</h2><p class="mut">Nothing is on the ask list yet. On any task, tap “Someone else?” to add it here.</p><p class="mut small">Good ones to share: school forms, booking appointments, meal planning, birthday presents, packing bags, taking out the trash.</p><div class="foot"><button type="button" class="btn" data-act="close">Okay</button></div>`); return; }
   const people = [...new Set(sh.map(x => x.who || 'Anyone'))];
   if (!people.includes(askWho)) askWho = people[0];
   const list = sh.filter(x => (x.who || 'Anyone') === askWho);
@@ -729,7 +729,7 @@ const askSheet = () => {
     ${people.length > 1 ? `<div class="chips" id="askP" style="margin-bottom:12px">${people.map(p => `<button type="button" class="chip" data-p="${esc(p)}" aria-pressed="${p === askWho}">${esc(p)}</button>`).join('')}</div>` : ''}
     <textarea class="field" id="askT" rows="9">${esc(askMsg(list, askWho === 'Anyone' ? '' : askWho))}</textarea>
     <label class="row" style="font-weight:400;gap:10px;margin-top:12px"><input type="checkbox" id="askC" ${S.askCtx ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--pri)"> Add what else I’m keeping track of</label>
-    <p class="mut small" style="margin-top:4px">Sometimes people just don’t see how much is on your plate. A list can show it without a row.</p>
+    <p class="mut small" style="margin-top:4px">Sometimes people just don’t see how much is on your plate. A list can show it without an argument.</p>
     <div class="foot"><button type="button" class="btn" id="askCopy">Copy message</button>${navigator.share ? '<button type="button" class="btn ghost" id="askShare">Send…</button>' : ''}</div>
     <div class="foot" style="margin-top:8px"><button type="button" class="btn lav" id="askDone">They’ve got these</button></div>
     <p class="mut small" style="margin-top:10px">Tap “They’ve got these” once they’ve said yes. They’ll move to your Done list as handed off.</p>`);
@@ -741,7 +741,7 @@ const askSheet = () => {
 };
 
 /* ---------- guilt-free me time ---------- */
-const ME_IDEAS = ['A cup of tea, sitting down', 'A bath with the door locked', 'A walk on my own', 'Read a chapter', 'Call a friend', 'A nap', 'Music in the car for 10 minutes', 'Something just for fun'];
+const ME_IDEAS = ['A coffee or tea, sitting down', 'A bath with the door locked', 'A walk on my own', 'Read a chapter', 'Call a friend', 'A nap', 'Music in the car for 10 minutes', 'Something just for fun'];
 const meToday = () => S.tasks.find(x => x.me && dkey(new Date(x.c)) === todayK());
 const meSheet = () => {
   closeCalm();
@@ -766,7 +766,7 @@ const GUILT = [
   ['You can’t pour from an empty cup.', 'Filling it is part of the job, not time off from it.'],
   ['The washing will still be there in 20 minutes.', 'So will you, a bit calmer.'],
   ['Nobody else is keeping score.', 'If they were, they’d say you’ve earned this many times over.'],
-  ['A rested mum is easier to be around.', 'Rest isn’t taken from them. It comes back to them.'],
+  ['A rested parent is easier to be around.', 'Rest isn’t taken from them. It comes back to them.'],
   ['You’d tell a friend to take the break.', 'You get the same kindness.'],
 ];
 let gi = -1;
