@@ -353,6 +353,7 @@ const editSheet = id => {
       ${inToday ? '<button type="button" class="btn ghost" id="edOff">Not today</button>' : '<button type="button" class="btn" id="edToday">Do it today</button>'}
       <button type="button" class="btn ghost" id="edDone">It’s done</button>
     </div>
+    <button type="button" class="btn ghost wide" id="edCal" style="margin-top:8px">Put it in my calendar</button>
     <button type="button" class="btn ghost wide" data-act="handoff" data-id="${x.id}" style="margin-top:8px">${x.share ? 'On the ask list for ' + esc(x.who || 'someone') + '. Change' : 'Could someone else do this?'}</button>
     <div class="foot" style="margin-top:8px">
       <button type="button" class="btn lav" id="edGo">Let it go</button>
@@ -364,6 +365,7 @@ const editSheet = id => {
   if ($('#edToday')) $('#edToday').onclick = () => { if (addToday(id)) { closeSheet(); toast('Added to today.'); } };
   if ($('#edOff')) $('#edOff').onclick = () => { closeSheet(); notToday(id); };
   $('#edDone').onclick = () => { closeSheet(); finish(id); };
+  $('#edCal').onclick = () => calSheet({ title: x.t, desc: x.step ? 'Start with: ' + x.step : '', ask: 'datetime', date: todayK(), time: '10:00', dur: 30 });
   $('#edGo').onclick = () => { closeSheet(); letGo(id); };
   $('#edDel').onclick = () => { const snap = snapshot(); S.tasks = S.tasks.filter(t => t.id !== id); S.today.ids = S.today.ids.filter(i => i !== id); save(); closeSheet(); toast('Deleted.', () => restore(snap)); };
 };
@@ -417,8 +419,8 @@ const settingsSheet = () => {
     <input type="time" class="field" id="wt" value="${esc(S.worryTime)}" style="max-width:180px">
     <label for="wd">Wind-down from</label><div class="hint">When the “plan tomorrow in 2 minutes” card shows up.</div>
     <input type="time" class="field" id="wd" value="${esc(S.windTime)}" style="max-width:180px">
-    <label>Reminders</label><p class="mut small">The surest reminder is a daily event in your calendar. Lighter also shows a gentle card when you open it, and can notify you while it’s running.</p>
-    <div class="foot" style="margin-top:8px"><button type="button" class="btn ghost" id="ics">Add worry time to my calendar</button><button type="button" class="btn ghost" id="ntf">${S.notify ? 'Notifications on' : 'Turn on notifications'}</button></div>
+    <label>Reminders</label><p class="mut small">The surest reminder is a daily event in your calendar. Works with Google, iPhone and Outlook calendars. Lighter also shows a gentle card when you open it, and can notify you while it’s running.</p>
+    <div class="foot" style="margin-top:8px"><button type="button" class="btn ghost" id="ics">Worry time in my calendar</button><button type="button" class="btn ghost" id="icsW">Wind-down in my calendar</button><button type="button" class="btn ghost" id="ntf">${S.notify ? 'Notifications on' : 'Turn on notifications'}</button></div>
     <label>Your lists</label><div class="foot" style="margin-top:0"><button type="button" class="btn ghost" data-act="kindedit">Kind words</button><button type="button" class="btn ghost" data-act="signs">Early signs</button><button type="button" class="btn ghost" data-act="helpers">People who help</button></div>
     <label>Your data</label><p class="mut small">Everything is stored only in this browser on this device. Nobody else can see it. Save a backup now and then, in case the phone is reset.</p>
     <div class="foot" style="margin-top:8px"><button type="button" class="btn ghost" id="exp">Save a backup</button><button type="button" class="btn ghost" id="imp">Restore a backup</button></div>
@@ -430,6 +432,7 @@ const settingsSheet = () => {
   $('#wt').onchange = () => { if ($('#wt').value) { S.worryTime = $('#wt').value; S.worries.forEach(w => { if (w.st === 'parked') w.due = nextAt(S.worryTime, w.c); }); save(); } };
   $('#wd').onchange = () => { if ($('#wd').value) { S.windTime = $('#wd').value; save(); } };
   $('#ics').onclick = icsDownload;
+  $('#icsW').onclick = () => calSheet({ title: 'Wind down for tomorrow', desc: 'Two minutes in Lighter to put today down and make tomorrow lighter.', daily: true, time: S.windTime, dur: 10 });
   $('#ntf').onclick = askNotify;
   $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = 'lighter-backup-' + todayK() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   $('#imp').onclick = () => $('#impF').click();
@@ -639,12 +642,40 @@ const worrySheet = () => {
     else worrySheet();
   });
 };
-const icsDownload = () => {
-  const ds = todayK().replace(/-/g, ''), [h, m] = S.worryTime.split(':'), url = location.protocol.startsWith('http') ? location.href.split('#')[0] : '';
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lighter//EN', 'BEGIN:VEVENT', 'UID:lighter-worry-time-' + uid(), 'DTSTAMP:' + ds + 'T000000Z', 'DTSTART:' + ds + 'T' + h + m + '00', 'DURATION:PT10M', 'RRULE:FREQ=DAILY', 'SUMMARY:Worry time', 'DESCRIPTION:Open Lighter and look at what you parked. It only takes a minute.' + (url ? ' ' + url : ''), url ? 'URL:' + url : '', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Worry time', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'worry-time.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('Open the file to add a daily worry time to your calendar.');
+/* ---------- add to calendar (no accounts: an .ics file or a Google Calendar link) ---------- */
+const appURL = () => location.protocol.startsWith('http') ? location.href.split('#')[0] : '';
+const calStamp = (date, hhmm) => date.replace(/-/g, '') + 'T' + hhmm.replace(':', '') + '00';
+const calEnd = (date, hhmm, dur) => { const d = new Date(date + 'T' + hhmm); d.setMinutes(d.getMinutes() + dur); return dkey(d).replace(/-/g, '') + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00'; };
+const icsEsc = t => String(t).replace(/[\\,;]/g, c => '\\' + c).replace(/\n/g, '\\n');
+const calSheet = o => {
+  // o: {title, desc, daily, date, time, dur, ask:'time'|'datetime'}
+  closeCalm();
+  const date = o.date || todayK(), time = o.time || '20:00';
+  sheet(`<h2>Add to my calendar</h2><p class="mut">“${esc(o.title)}”${o.daily ? ' · every day' : ''}</p>
+    ${o.ask === 'datetime' ? `<label for="calD">Day</label><input type="date" class="field" id="calD" value="${date}" style="max-width:200px">` : ''}
+    ${o.ask ? `<label for="calT">Time</label><input type="time" class="field" id="calT" value="${time}" style="max-width:200px">` : ''}
+    <p class="mut small" style="margin-top:14px">It goes into your calendar with a reminder at that time. Pick the calendar you use:</p>
+    <div class="foot" style="flex-direction:column;margin-top:8px"><button type="button" class="btn wide" id="calG">Google Calendar</button><button type="button" class="btn ghost wide" id="calI">iPhone, Outlook or other calendar</button></div>`);
+  const vals = () => [($('#calD') && $('#calD').value) || date, ($('#calT') && $('#calT').value) || time];
+  const desc = [o.desc, appURL() ? 'Open Lighter: ' + appURL() : ''].filter(Boolean).join('\n\n');
+  $('#calG').onclick = () => {
+    const [d, t] = vals();
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: o.title, dates: calStamp(d, t) + '/' + calEnd(d, t, o.dur || 15), details: desc });
+    if (o.daily) q.set('recur', 'RRULE:FREQ=DAILY');
+    const a = document.createElement('a'); a.href = 'https://calendar.google.com/calendar/render?' + q; a.target = '_blank'; a.rel = 'noopener'; a.click();
+    closeSheet();
+  };
+  $('#calI').onclick = () => {
+    const [d, t] = vals();
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lighter//EN', 'BEGIN:VEVENT', 'UID:lighter-' + uid() + '@lighter', 'DTSTAMP:' + todayK().replace(/-/g, '') + 'T000000Z',
+      'DTSTART:' + calStamp(d, t), 'DTEND:' + calEnd(d, t, o.dur || 15), o.daily ? 'RRULE:FREQ=DAILY' : '', 'SUMMARY:' + icsEsc(o.title), 'DESCRIPTION:' + icsEsc(desc.trim()), appURL() ? 'URL:' + appURL() : '',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(o.title), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent)) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'lighter-event.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+    closeSheet(); toast('If your calendar asks, tap Add.');
+  };
 };
+const icsDownload = () => calSheet({ title: 'Worry time', desc: 'Open Lighter and look at what you parked. It only takes a minute.', daily: true, time: S.worryTime, dur: 10 });
 const askNotify = () => {
   if (!('Notification' in window)) { toast('This browser can’t show notifications. The calendar reminder works everywhere.'); return; }
   if (S.notify) { S.notify = false; save(); settingsSheet(); toast('Notifications off.'); return; }
@@ -758,7 +789,7 @@ const meCard = () => {
   if (!m) return `<div class="card mecard"><div class="row between"><b>Me time today</b>${I.heart}</div><p class="mut small" style="margin:6px 0 12px">Not a reward for finishing everything. Part of looking after everyone.</p><button type="button" class="btn ghost" data-act="meplan">Plan some me time</button></div>`;
   if (m.st === 'done') return `<div class="card mecard"><div class="row between"><b>Me time: done</b>${I.heart}</div><p class="mut small" style="margin:6px 0 0">${esc(m.t)}. That was for all of you.</p></div>`;
   return `<div class="card mecard task"><button type="button" class="tick" data-act="finish" data-id="${m.id}" aria-label="Mark done: ${esc(m.t)}">${I.check}</button><div class="tbody"><div class="small mut" style="font-weight:600">Me time today</div><div class="ttext">${esc(m.t)}</div>
-    <div class="acts"><button type="button" data-act="guilt">Feeling guilty?</button><button type="button" data-act="meplan">Change</button><button type="button" data-act="meclear">Not today</button></div></div></div>`;
+    <div class="acts"><button type="button" data-act="guilt">Feeling guilty?</button><button type="button" data-act="mecal">Add to calendar</button><button type="button" data-act="meplan">Change</button><button type="button" data-act="meclear">Not today</button></div></div></div>`;
 };
 const GUILT = [
   ['Guilt isn’t a sign you’re doing something wrong.', 'It’s a sign you care a lot. You can care and still rest.'],
@@ -820,6 +851,7 @@ document.addEventListener('click', ev => {
     case 'handoff': handoffSheet(id); break;
     case 'ask': askSheet(); break;
     case 'meplan': meSheet(); break;
+    case 'mecal': { const m = meToday(); if (m) calSheet({ title: 'Me time: ' + m.t, desc: 'This is a real task. Looking after you is part of looking after them.', ask: 'time', time: '20:00', dur: 30 }); break; }
     case 'guilt': guiltScreen(); break;
     case 'meclear': { const m = meToday(); if (m) { S.tasks = S.tasks.filter(x => x !== m); save(); render(); } break; }
     case 'helpers': listEditor('helpers'); break;

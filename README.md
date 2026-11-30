@@ -22,6 +22,9 @@ A calm to-do app for when everything feels like too much. Put everything down, p
 - **Someone else?** on any task puts it on an ask list for a person (names editable in Settings). **Share the load** turns the list into a friendly message to copy or send, optionally with "what else I'm keeping track of". "They've got these" moves them to Done as handed off.
 - **Me time:** a daily slot on Today that doesn't use up one of the three, with ideas, a "Feeling guilty?" reframe screen and permission-giving kind words.
 
+## Calendar
+"Put it in my calendar" (on any task), "Add to calendar" (on me time) and the worry-time and wind-down buttons in Settings add an event with a reminder. Google Calendar opens a pre-filled event; iPhone, Outlook and others get an .ics file. Nothing is synced or sent anywhere else.
+
 ## Personal note
 Set `GIFT_NOTE` at the top of `app.js` to show a short note on the welcome screen. It also becomes the first of her kind words.
 
